@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>俄罗斯方块</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .game-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+        .game-header {
+            text-align: center;
+            color: #fff;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(0, 245, 255, 0.5);
+        }
+        .game-board {
+            background: #1a1a1a;
+            border: 4px solid #333;
+            display: grid;
+            grid-template-columns: repeat(10, 30px);
+            grid-template-rows: repeat(20, 30px);
+            gap: 1px;
+            padding: 2px;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255, 255, 255, 0.05);
+        }
+        .cell {
+            width: 30px;
+            height: 30px;
+            background: #222;
+            border-radius: 2px;
+            transition: all 0.1s ease;
+        }
+        .cell.filled {
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+        .cell.I { background: #00f5ff; }
+        .cell.O { background: #ffff00; }
+        .cell.T { background: #a855f7; }
+        .cell.S { background: #22c55e; }
+        .cell.Z { background: #ef4444; }
+        .cell.J { background: #3b82f6; }
+        .cell.L { background: #f97316; }
+        .info-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 12px;
+            color: #fff;
+            width: 200px;
+        }
+        .info-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 10px;
+        }
+        .score-display {
+            margin-bottom: 15px;
+        }
+        .score-label {
+            font-size: 0.9rem;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+        .score-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #00f5ff;
+        }
+        .high-score .score-value {
+            color: #f97316;
+        }
+        .controls {
+            margin-top: 20px;
+        }
+        .control-title {
+            font-size: 0.9rem;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+        .control-list {
+            font-size: 0.8rem;
+            color: #ccc;
+            line-height: 1.8;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .game-over-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 8px;
+            z-index: 10;
+        }
+        .game-over-text {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ef4444;
+            margin-bottom: 20px;
+            text-shadow: 0 0 30px rgba(239, 68, 68, 0.5);
+        }
+        .final-score {
+            font-size: 1.5rem;
+            color: #fff;
+            margin-bottom: 25px;
+        }
+        .final-score span {
+            color: #00f5ff;
+            font-weight: bold;
+        }
+        .hidden {
+            display: none;
+        }
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+        @media (max-width: 600px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            .info-panel {
+                width: 100%;
+                max-width: 320px;
+            }
+            .game-header {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="main-content">
+            <h1 class="game-header">俄罗斯方块</h1>
+            <div class="game-board" id="gameBoard"></div>
+            <div class="game-over-overlay hidden" id="gameOverOverlay">
+                <div class="game-over-text">游戏结束</div>
+                <div class="final-score">最终得分: <span id="finalScore">0</span></div>
+                <button class="btn" onclick="restartGame()">重新开始</button>
+            </div>
+        </div>
+        <div class="info-panel">
+            <div class="info-title">游戏信息</div>
+            <div class="score-display">
+                <div class="score-label">当前分数</div>
+                <div class="score-value" id="currentScore">0</div>
+            </div>
+            <div class="score-display high-score">
+                <div class="score-label">最高分</div>
+                <div class="score-value" id="highScore">0</div>
+            </div>
+            <div class="controls">
+                <div class="control-title">操作说明</div>
+                <div class="control-list">
+                    ← → 左右移动<br>
+                    ↑ 旋转方块<br>
+                    ↓ 加速下落<br>
+                    空格 快速下落<br>
+                    R 重新开始
+                </div>
+            </div>
+            <button class="btn" onclick="restartGame()">重新开始</button>
+        </div>
+    </div>
+    <script>
+        const BOARD_WIDTH = 10;
+        const BOARD_HEIGHT = 20;
+        const TETROMINOES = {
+            I: { shape: [[1, 1, 1, 1]], color: 'I' },
+            O: { shape: [[1, 1], [1, 1]], color: 'O' },
+            T: { shape: [[0, 1, 0], [1, 1, 1]], color: 'T' },
+            S: { shape: [[0, 1, 1], [1, 1, 0]], color: 'S' },
+            Z: { shape: [[1, 1, 0], [0, 1, 1]], color: 'Z' },
+            J: { shape: [[1, 0, 0], [1, 1, 1]], color: 'J' },
+            L: { shape: [[0, 0, 1], [1, 1, 1]], color: 'L' }
+        };
+        const TETROMINO_KEYS = Object.keys(TETROMINOES);
+        let board = [], currentPiece = null, currentPosition = { x: 0, y: 0 };
+        let score = 0, highScore = 0, gameLoop = null, dropInterval = 1000, lastDropTime = 0;
+        const gameBoardElement = document.getElementById('gameBoard');
+        const currentScoreElement = document.getElementById('currentScore');
+        const highScoreElement = document.getElementById('highScore');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const finalScoreElement = document.getElementById('finalScore');
+        function initBoard() {
+            board = [];
+            for (let y = 0; y < BOARD_HEIGHT; y++) {
+                board[y] = [];
+                for (let x = 0; x < BOARD_WIDTH; x++) board[y][x] = null;
+            }
+        }
+        function drawBoard() {
+            gameBoardElement.innerHTML = '';
+            for (let y = 0; y < BOARD_HEIGHT; y++) {
+                for (let x = 0; x < BOARD_WIDTH; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    if (board[y][x]) cell.classList.add('filled', board[y][x]);
+                    if (currentPiece && isCurrentPieceCell(x, y)) cell.classList.add('filled', currentPiece.color);
+                    gameBoardElement.appendChild(cell);
+                }
+            }
+        }
+        function isCurrentPieceCell(x, y) {
+            for (let py = 0; py < currentPiece.shape.length; py++) {
+                for (let px = 0; px < currentPiece.shape[py].length; px++) {
+                    if (currentPiece.shape[py][px] && currentPosition.x + px === x && currentPosition.y + py === y) return true;
+                }
+            }
+            return false;
+        }
+        function spawnPiece() {
+            const key = TETROMINO_KEYS[Math.floor(Math.random() * TETROMINO_KEYS.length)];
+            currentPiece = { ...TETROMINOES[key] };
+            currentPiece.shape = currentPiece.shape.map(row => [...row]);
+            currentPosition.x = Math.floor((BOARD_WIDTH - currentPiece.shape[0].length) / 2);
+            currentPosition.y = 0;
+            if (!isValidPosition()) gameOver();
+        }
+        function isValidPosition(offsetX = 0, offsetY = 0, shape = null) {
+            const posX = currentPosition.x + offsetX, posY = currentPosition.y + offsetY;
+            const pieceShape = shape || currentPiece.shape;
+            for (let py = 0; py < pieceShape.length; py++) {
+                for (let px = 0; px < pieceShape[py].length; px++) {
+                    if (pieceShape[py][px]) {
+                        const newX = posX + px, newY = posY + py;
+                        if (newX < 0 || newX >= BOARD_WIDTH || newY >= BOARD_HEIGHT) return false;
+                        if (newY >= 0 && board[newY][newX]) return false;
+                    }
+                }
+            }
+            return true;
+        }
+        function rotatePiece() {
+            if (!currentPiece) return;
+            const shape = currentPiece.shape, rotated = [];
+            const rows = shape.length, cols = shape[0].length;
+            for (let x = 0; x < cols; x++) {
+                rotated[x] = [];
+                for (let y = rows - 1; y >= 0; y--) rotated[x][rows - 1 - y] = shape[y][x];
+            }
+            if (isValidPosition(0, 0, rotated)) currentPiece.shape = rotated;
+            else {
+                const kicks = [-1, 1, -2, 2];
+                for (const kick of kicks) {
+                    if (isValidPosition(kick, 0, rotated)) {
+                        currentPosition.x += kick;
+                        currentPiece.shape = rotated;
+                        break;
+                    }
+                }
+            }
+        }
+        function movePiece(dx, dy) {
+            if (!currentPiece) return false;
+            if (isValidPosition(dx, dy)) {
+                currentPosition.x += dx;
+                currentPosition.y += dy;
+                return true;
+            }
+            return false;
+        }
+        function dropPiece() { if (!currentPiece) return; if (!movePiece(0, 1)) lockPiece(); }
+        function hardDrop() { if (!currentPiece) return; while (movePiece(0, 1)) score += 2; lockPiece(); }
+        function lockPiece() {
+            for (let py = 0; py < currentPiece.shape.length; py++) {
+                for (let px = 0; px < currentPiece.shape[py].length; px++) {
+                    if (currentPiece.shape[py][px]) {
+                        const x = currentPosition.x + px, y = currentPosition.y + py;
+                        if (y >= 0) board[y][x] = currentPiece.color;
+                    }
+                }
+            }
+            clearLines();
+            spawnPiece();
+        }
+        function clearLines() {
+            let linesCleared = 0;
+            for (let y = BOARD_HEIGHT - 1; y >= 0; y--) {
+                if (board[y].every(cell => cell !== null)) {
+                    board.splice(y, 1);
+                    board.unshift(new Array(BOARD_WIDTH).fill(null));
+                    linesCleared++;
+                    y++;
+                }
+            }
+            if (linesCleared > 0) {
+                const points = [0, 100, 300, 500, 800];
+                score += points[linesCleared];
+                updateScore();
+            }
+        }
+        function updateScore() {
+            currentScoreElement.textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                highScoreElement.textContent = highScore;
+                localStorage.setItem('tetrisHighScore', highScore.toString());
+            }
+        }
+        function gameOver() {
+            clearInterval(gameLoop);
+            finalScoreElement.textContent = score;
+            gameOverOverlay.classList.remove('hidden');
+        }
+        function restartGame() {
+            gameOverOverlay.classList.add('hidden');
+            initBoard();
+            score = 0;
+            updateScore();
+            spawnPiece();
+            lastDropTime = performance.now();
+            gameLoop = setInterval(gameStep, 1000 / 60);
+        }
+        function gameStep() {
+            const now = performance.now();
+            if (now - lastDropTime > dropInterval) {
+                dropPiece();
+                lastDropTime = now;
+            }
+            drawBoard();
+        }
+        function handleKeyDown(e) {
+            if (!currentPiece) return;
+            switch (e.key) {
+                case 'ArrowLeft': e.preventDefault(); movePiece(-1, 0); break;
+                case 'ArrowRight': e.preventDefault(); movePiece(1, 0); break;
+                case 'ArrowDown': e.preventDefault(); if (movePiece(0, 1)) { score += 1; updateScore(); } break;
+                case 'ArrowUp': e.preventDefault(); rotatePiece(); break;
+                case ' ': e.preventDefault(); hardDrop(); break;
+                case 'r': case 'R': e.preventDefault(); restartGame(); break;
+            }
+        }
+        function initGame() {
+            highScore = parseInt(localStorage.getItem('tetrisHighScore')) || 0;
+            highScoreElement.textContent = highScore;
+            initBoard();
+            spawnPiece();
+            window.addEventListener('keydown', handleKeyDown);
+            gameLoop = setInterval(gameStep, 1000 / 60);
+        }
+        window.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
